@@ -16,7 +16,7 @@ import argparse, json, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-MODEL = "nl2sql-qwen"          # the model built from ./Modelfile
+MODEL = "nl2sql"          # the model built from ./Modelfile
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 SYSTEM = """You are a PostgreSQL expert. Translate the question into exactly one PostgreSQL query.

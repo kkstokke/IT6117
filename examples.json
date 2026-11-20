@@ -1,0 +1,14 @@
+[
+  {
+    "question": "How many patients were admitted in 2023?",
+    "sql": "SELECT count(*) FROM admission a WHERE a.admitted_at >= DATE '2023-01-01' AND a.admitted_at < DATE '2024-01-01';"
+  },
+  {
+    "question": "Average length of stay per department last year, longest first.",
+    "sql": "SELECT d.name, avg(a.discharged_at - a.admitted_at) AS avg_los FROM admission a JOIN department d ON d.id = a.department_id WHERE a.discharged_at IS NOT NULL AND a.admitted_at >= DATE '2024-01-01' AND a.admitted_at < DATE '2025-01-01' GROUP BY d.name ORDER BY avg_los DESC;"
+  },
+  {
+    "question": "Which patients have more than three prescriptions of the same ATC code?",
+    "sql": "SELECT p.patient_id, pr.atc_code, count(*) AS n FROM prescription pr JOIN patient p ON p.patient_id = pr.patient_id GROUP BY p.patient_id, pr.atc_code HAVING count(*) > 3 ORDER BY n DESC;"
+  }
+]
