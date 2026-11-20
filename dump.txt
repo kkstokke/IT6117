@@ -1,0 +1,11 @@
+cd /tmp
+psql -d avlregidx -At -c "
+SELECT c.relname || '(' || string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ', ' ORDER BY a.attnum) || ')'
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+WHERE n.nspname = 'public' AND c.relkind IN ('r','v','m','p')
+GROUP BY c.relname ORDER BY c.relname;" > /tmp/schema_compact.txt
+
+wc -c /tmp/schema.sql /tmp/schema_compact.txt
+head -3 /tmp/schema_compact.txt

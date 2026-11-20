@@ -1,0 +1,7 @@
+FROM qwen2.5-coder:7b
+# Long schema + few-shot prompts overflow Ollama's default context (4096).
+PARAMETER num_ctx 8192
+# Deterministic output: same question -> same SQL (required for reproducible eval).
+PARAMETER temperature 0
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.0
