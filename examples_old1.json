@@ -1,0 +1,6 @@
+[
+  {
+    "question": "Pasienter med penicillin i diagnoseteksten og har diagnosedato eller sistekontakt før 1945",
+     "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons  p ON p.id = j.person_id WHERE d.text ILIKE '%penicillin%' AND (d.date < DATE '1945-01-01' OR j.last_contact < DATE '1945-01-01') GROUP BY p.id ORDER BY n DESC;"
+  }
+]
