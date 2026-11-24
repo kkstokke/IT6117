@@ -1,0 +1,14 @@
+model,k,question,sql,seconds,gen_error,valid,plan_error,exec_match,exact_match
+nl2sql:latest,1,How many patients were admitted in 2023?,"SELECT count(*) AS n
+FROM persons p
+JOIN journals j ON j.person_id = p.id
+WHERE extract(YEAR FROM j.first_contact) = 2023;",2.23,,,,,0
+nl2sql:latest,1,"Number of fracture diagnoses per male patient between 1965 and 1985, most first.","SELECT p.id AS person_id, count(d.id) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE d.text_tsv @@ to_tsquery('norwegian', 'frakture')
+  AND p.gender = 'Mann'
+  AND j.first_contact BETWEEN DATE '1965-01-01' AND DATE '1985-12-31'
+GROUP BY p.id
+ORDER BY n DESC;",12.47,,,,,0

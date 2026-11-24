@@ -1,0 +1,5 @@
+# Inference runs in Ollama; nothing here loads model weights.
+requests>=2.31
+streamlit>=1.30
+scikit-learn>=1.3   # TF-IDF retrieval of few-shot examples
+sqlglot>=23.0       # optional: syntax gate + comparison normalisation

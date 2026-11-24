@@ -4,7 +4,7 @@ nl2sql.py -- natural language question -> PostgreSQL query. Nothing else is prin
 
 Usage:
     python nl2sql.py "How many patients were admitted in 2023?"
-    python nl2sql.py --backend premsql "..."
+    python nl2sql.py --model sqlcoder:7b -k 3 "..."
 
 Inputs (same directory):
     schema.sql / schema_compact.txt   DDL of the target database (schema only, no rows)
@@ -19,10 +19,13 @@ HERE = Path(__file__).parent
 MODEL = "nl2sql-qwen"          # default; override with --model (see `ollama list` for names)
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
-SYSTEM = """You are a PostgreSQL expert. Translate the question into exactly one PostgreSQL query.
+SYSTEM = """You are a PostgreSQL expert. Translate the question into exactly one PostgreSQL query. Use medical terms where possible. All text is stored in ocr_documents table. 
 
 Rules:
+- Freetext is the same as ocr_text.
+- ts_vector is built with 'norwegian' as dictionary.
 - Output SQL only. No prose, no explanation, no markdown fences.
+- diagnoses.code contains ICD codes, never words. Map a disease name to codes for each icd version, and use d.text for words.
 - Use only tables and columns that appear in the schema below.
 - The query must be read-only: a single SELECT, or WITH ... SELECT.
 - Prefer explicit JOIN ... ON over comma joins; qualify columns with table aliases.
@@ -78,7 +81,7 @@ def build_prompt(question: str, k: int) -> str:
     return PROMPT.format(system=SYSTEM, schema=load_schema(), shots=shots, question=question.strip())
 
 
-# --- backends -------------------------------------------------------------
+# --- generation -----------------------------------------------------------
 
 def gen_ollama(prompt: str, model: str, keep_alive: str | None = None) -> str:
     """keep_alive="0s" unloads the model as soon as it answers -- use it when
@@ -93,15 +96,6 @@ def gen_ollama(prompt: str, model: str, keep_alive: str | None = None) -> str:
     r = requests.post(OLLAMA_URL, json=payload, timeout=600)
     r.raise_for_status()
     return r.json()["response"]
-
-
-def gen_premsql(prompt: str, model: str) -> str:
-    """PremSQL generator-only path. Verify the two signatures below on first run:
-         python -c "from premsql.generators import Text2SQLGeneratorOllama as G; help(G.generate)"
-    """
-    from premsql.generators import Text2SQLGeneratorOllama
-    g = Text2SQLGeneratorOllama(model_name=model, experiment_name="nl2sql", type="test")
-    return g.generate(data_blob={"prompt": prompt}, temperature=0.0, max_new_tokens=512)
 
 
 # --- formatting -----------------------------------------------------------
@@ -205,7 +199,6 @@ def clean(raw: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
-    ap.add_argument("--backend", choices=["ollama", "premsql"], default="ollama")
     ap.add_argument("--model", default=MODEL,
                     help="Ollama model tag, e.g. nl2sql-qwen, qwen2.5-coder:14b-instruct-q4_K_M, sqlcoder:7b")
     ap.add_argument("-k", type=int, default=5, help="number of few-shot examples")
@@ -215,8 +208,7 @@ def main() -> None:
     prompt = build_prompt(a.question, a.k)
     if a.show_prompt:
         print(prompt, file=sys.stderr)
-    gen = gen_premsql if a.backend == "premsql" else gen_ollama
-    sql = clean(gen(prompt, a.model))
+    sql = clean(gen_ollama(prompt, a.model))
 
     try:                                       # optional syntax gate, never executes
         import sqlglot

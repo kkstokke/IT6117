@@ -1,0 +1,10 @@
+[
+  {
+    "question": "How many patients were admitted in 2023?",
+    "sql": "SELECT count(*) FROM admission a WHERE a.admitted_at >= DATE '2023-01-01' AND a.admitted_at < DATE '2024-01-01';"
+  },
+  {
+    "question": "Number of fracture diagnoses per male patient between 1965 and 1985, most first.",
+    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE p.gender = 'male' AND d.code ILIKE '%beinbrudd%' AND d.date BETWEEN DATE '1965-01-01' AND DATE '1985-12-31' GROUP BY p.id ORDER BY n DESC;"
+  }
+]

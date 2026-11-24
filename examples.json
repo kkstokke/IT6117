@@ -1,94 +1,22 @@
 [
   {
-    "question": "Pasienter med penicillin i diagnoseteksten og har diagnosedato eller sistekontakt før 1945",
-    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons  p ON p.id = j.person_id WHERE d.text ILIKE '%penicillin%' AND (d.date < DATE '1945-01-01' OR j.last_contact < DATE '1945-01-01') GROUP BY p.id ORDER BY n DESC;"
+    "question": "Pasienter med ADHD/hyperkinetisk forstyrrelse (ICD-8: 308, ICD-9: 314, ICD-10: F90 eller F98, eller ADHD-relaterte ord i diagnoseteksten når ICD-versjon mangler)",
+    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 8 AND d.code LIKE '308%') OR (d.icd = 9 AND d.code LIKE '314%') OR (d.icd = 10 AND (d.code ILIKE 'F90%' OR d.code ILIKE 'F98%')) OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'adhd | hyperkinetisk | oppmerksomhet | minimal <-> brain <-> dysfunction | konsentrasjonsvansker | (hyperaktiv & !blære:*) | hyperaktivitet | adferdsforstyrrelse | attention <-> deficit <-> hyperativ <-> disorder | impulskontroll | hyperkinesi | ad/hd')) GROUP BY p.id ORDER BY n DESC;"
   },
   {
-    "question": "Pasienter med ICD-10-kode J45 (astma)",
-    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE d.icd = 10 AND d.code ILIKE 'J45%' GROUP BY p.id ORDER BY n DESC;"
+    "question": "Pasienter med brudd i lårben (S72) eller legg/ankel (S82) i journaler med første kontakt etter 1995 og siste kontakt før 2008, der skannede dokumenter nevner epikrise",
+    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1996-01-01' AND j.last_contact < DATE '2008-01-01' AND (d.code ILIKE 'S72%' OR d.code ILIKE 'S82%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', 'epikrise')) GROUP BY p.id ORDER BY n DESC;"
   },
   {
-    "question": "Pasienter med astma uansett ICD-versjon (ICD-7: 241, ICD-8/9: 493, ICD-10: J45, eller astma som tekstkode)",
-    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 10 AND d.code ILIKE 'J45%') OR (d.icd IN (8, 9) AND d.code LIKE '493%') OR (d.icd = 7 AND d.code LIKE '241%') OR d.code ~* 'asth?ma' GROUP BY p.id ORDER BY n DESC;"
+    "question": "Pasienter med hysteri, nevroser og beslektede tilstander (ICD-7: 311, ICD-8: 300, 3001, 30010, 30150, ICD-9: 3001, 30010, 30011, 30150, 2988*, eller relaterte ord i diagnoseteksten når ICD-versjon mangler)",
+    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code = '311') OR (d.icd = 8 AND d.code IN ('3001', '30010', '30150', '300')) OR (d.icd = 9 AND (d.code IN ('3001', '30010', '30150', '30011') OR d.code LIKE '2988%')) OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', '(hysteri:*) | (ins:* & const:*) | (hystero:* & epilep:*) | (affektkramp:*) | ((somatiserende:*) & (nevros:* | psykos:*)) | (granatsj:*) | (angstne:*) | (hypokon:*) | (patomim:*) | (melanko:*) | (nephelop:* <1> gyrator:*) | (neuromimesis:*) | (haphal:*) | (anorex:*) | (anoreks:*) | (hysteroid:*) | (nevrasteni:*) | (neurasteni:*)')) GROUP BY p.id ORDER BY n DESC;"
   },
   {
-    "question": "Antall diagnoser per ICD-versjon",
-    "sql": "SELECT d.icd, count(*) AS n FROM diagnoses d GROUP BY d.icd ORDER BY d.icd NULLS FIRST;"
+    "question": "Pasienter der skannede dokumenter nevner behandling med LSD (Delysid), psilocybin eller ketamin",
+    "sql": "SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', '(ketamin <1> terapi) | (ketamin <1> behandling) | (lsd <1> behandling) | (lsd <1> terapi) | (delysid <1> terapi) | (delysid <1> behandling) | delysid | delysidbehandling | delysidrus | delysidopplev | delysidbeh | delysidbehand | delysid-behandling | delysidbenh | lsd-beh | lsd-behandling | lsdbehand | lsdbehandling | lsdbe | lsd-terapi | lsdter | lsd-kur | psilocybin | psilocybinbehandling | psilocybinbeh | psilocybin-behandling | psilocybin-beh | psilocybinrus | psykolytisk | psykolytic | lysergsyrediethylamid | lysergsyr | lysergsyrebehandling') GROUP BY o.person_id ORDER BY n DESC;"
   },
   {
-    "question": "Kvinner født før 1900 med tuberkulose i diagnoseteksten",
-    "sql": "SELECT p.id AS person_id, p.birth_date, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE p.gender = 'female' AND p.birth_date < DATE '1900-01-01' AND d.text ILIKE '%tuberkulose%' GROUP BY p.id, p.birth_date ORDER BY n DESC;"
-  },
-  {
-    "question": "Pasienter med mer enn 5 diagnoser",
-    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id GROUP BY p.id HAVING count(*) > 5 ORDER BY n DESC;"
-  },
-  {
-    "question": "Barn under 18 år med astma i diagnoseteksten",
-    "sql": "SELECT p.id AS person_id, min(d.at_age) AS youngest_age, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE d.text ILIKE '%astma%' AND d.at_age < 18 GROUP BY p.id ORDER BY n DESC;"
-  },
-  {
-    "question": "Gjennomsnittlig alder ved diagnose for kreft i diagnoseteksten, per kjønn",
-    "sql": "SELECT p.gender, round(avg(d.at_age)::numeric, 1) AS avg_age, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE d.text ILIKE '%kreft%' GROUP BY p.gender ORDER BY n DESC;"
-  },
-  {
-    "question": "De 20 vanligste diagnosekodene per ICD-versjon",
-    "sql": "SELECT d.icd, d.code, count(*) AS n FROM diagnoses d WHERE d.code IS NOT NULL GROUP BY d.icd, d.code ORDER BY n DESC LIMIT 20;"
-  },
-  {
-    "question": "Døde pasienter med diabetes i diagnoseteksten, med alder ved død",
-    "sql": "SELECT p.id AS person_id, p.birth_date, p.death_date, date_part('year', age(p.death_date, p.birth_date))::int AS age_at_death FROM persons p WHERE p.death_date IS NOT NULL AND EXISTS (SELECT 1 FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE j.person_id = p.id AND d.text ILIKE '%diabetes%') ORDER BY age_at_death;"
-  },
-  {
-    "question": "Pasienter som døde før fylte ett år",
-    "sql": "SELECT p.id AS person_id, p.birth_date, p.death_date FROM persons p WHERE p.death_date < p.birth_date + INTERVAL '1 year' ORDER BY p.death_date;"
-  },
-  {
-    "question": "Antall pasienter per kjønn",
-    "sql": "SELECT p.gender, count(*) AS n FROM persons p GROUP BY p.gender ORDER BY n DESC;"
-  },
-  {
-    "question": "Antall pasienter per bostedsfylke",
-    "sql": "SELECT p.residence_county, count(*) AS n FROM persons p GROUP BY p.residence_county ORDER BY n DESC;"
-  },
-  {
-    "question": "Antall journaler per institusjon",
-    "sql": "SELECT j.institution, count(*) AS n FROM journals j GROUP BY j.institution ORDER BY n DESC;"
-  },
-  {
-    "question": "Antall journaler per journaltype og OCR-status",
-    "sql": "SELECT j.type, j.ocr_state, count(*) AS n FROM journals j GROUP BY j.type, j.ocr_state ORDER BY j.type, n DESC;"
-  },
-  {
-    "question": "Journaler der OCR feilet, med feilmelding",
-    "sql": "SELECT j.id AS journal_id, j.institution, j.ocr_error FROM journals j WHERE j.ocr_state = 'failed' ORDER BY j.id;"
-  },
-  {
-    "question": "De 50 journalene med lavest OCR-konfidens",
-    "sql": "SELECT j.id AS journal_id, j.institution, j.ocr_confidence FROM journals j WHERE j.ocr_confidence IS NOT NULL ORDER BY j.ocr_confidence ASC LIMIT 50;"
-  },
-  {
-    "question": "Journaler med mer enn 20 år mellom første og siste kontakt",
-    "sql": "SELECT j.person_id, j.id AS journal_id, j.first_contact, j.last_contact FROM journals j WHERE j.last_contact > j.first_contact + INTERVAL '20 years' ORDER BY j.person_id;"
-  },
-  {
-    "question": "Antall prosedyrer per prosedyrekode på 1950-tallet",
-    "sql": "SELECT pr.code, count(*) AS n FROM procedures pr WHERE pr.date >= DATE '1950-01-01' AND pr.date < DATE '1960-01-01' GROUP BY pr.code ORDER BY n DESC;"
-  },
-  {
-    "question": "Antall dokumenter fra barneavdelinger per år",
-    "sql": "SELECT extract(year FROM doc.document_date)::int AS year, count(*) AS n FROM documents doc WHERE doc.department_name ILIKE '%barn%' GROUP BY year ORDER BY year;"
-  },
-  {
-    "question": "Hvor mange skannede dokumenter nevner ordet tuberkulose?",
-    "sql": "SELECT s.term, s.document_count, s.hit_count FROM ocr_document_term_stats s WHERE s.term = 'tuberkulose';"
-  },
-  {
-    "question": "Hvilke sider i de skannede journalene nevner difteri?",
-    "sql": "SELECT o.person_id, o.journal_id, t.ocr_document_id, t.pages FROM ocr_document_terms_pages t JOIN ocr_documents o ON o.id = t.ocr_document_id WHERE t.term = 'difteri' ORDER BY o.person_id, o.journal_id;"
-  },
-  {
-    "question": "Antall OCR-dokumenter per OCR-verktøy og versjon",
-    "sql": "SELECT t.name, t.version, count(o.id) AS n FROM ocr_tools t LEFT JOIN ocr_documents o ON o.ocr_tool_id = t.id GROUP BY t.id, t.name, t.version ORDER BY n DESC;"
+    "question": "Pasienter med prostatakreft (ICD-7: 177, ICD-8/9: 185, ICD-9: 2334, ICD-10: C61, eller prostata og kreft/cancer i skannede dokumenter)",
+    "sql": "WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '177%') OR (d.icd IN (8, 9) AND d.code LIKE '185%') OR (d.icd = 9 AND d.code LIKE '2334%') OR (d.icd = 10 AND d.code ILIKE 'C61%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', 'prosta:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;"
   }
 ]

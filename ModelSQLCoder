@@ -1,4 +1,4 @@
-FROM pacozaa/defog-llama3-sqlcoder-8b:latest
+FROM mannix/defog-llama3-sqlcoder-8b:latest 
 # Long schema + few-shot prompts overflow Ollama's default context (4096).
 PARAMETER num_ctx 8192
 # Deterministic output: same question -> same SQL (required for reproducible eval).
