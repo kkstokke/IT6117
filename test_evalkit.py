@@ -203,6 +203,14 @@ lo, hi = ek.wilson_ci(70, 100)
 check("wilson: known value", abs(lo - 0.6042) < 1e-3 and abs(hi - 0.7817) < 1e-3, f"{lo:.4f} {hi:.4f}")
 lo20, hi20 = ek.wilson_ci(14, 20)
 check("wilson: n=20 interval is wide", (hi20 - lo20) > 0.35, f"width {hi20 - lo20:.2f}")
+for n_ in (5, 20, 53, 60):
+    lo_, hi_ = ek.wilson_ci(n_, n_)
+    check(f"wilson: {n_}/{n_} upper bound is exactly 1", hi_ == 1.0 and lo_ < 1.0, f"{lo_!r} {hi_!r}")
+    lo_, hi_ = ek.wilson_ci(0, n_)
+    check(f"wilson: 0/{n_} lower bound is exactly 0", lo_ == 0.0 and hi_ > 0.0, f"{lo_!r} {hi_!r}")
+check("wilson: bounds always bracket the rate",
+      all(ek.wilson_ci(h, n)[0] <= h / n <= ek.wilson_ci(h, n)[1]
+          for n in range(1, 61) for h in range(n + 1)))
 check("mcnemar: no discordant pairs", ek.mcnemar_exact(0, 0) == 1.0)
 check("mcnemar: symmetric", ek.mcnemar_exact(5, 5) == 1.0)
 check("mcnemar: 10 vs 0", abs(ek.mcnemar_exact(10, 0) - 0.001953125) < 1e-9)

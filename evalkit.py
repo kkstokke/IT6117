@@ -977,7 +977,11 @@ def wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
     denom = 1 + z * z / n
     centre = p + z * z / (2 * n)
     margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return ((centre - margin) / denom, (centre + margin) / denom)
+    lo, hi = (centre - margin) / denom, (centre + margin) / denom
+    # At 0/n and n/n the bound equals p exactly in theory, but floating point can
+    # land a hair on the wrong side (20/20 gave hi = 0.9999999999999998), which
+    # makes an error bar negative. Clamp so that 0 <= lo <= p <= hi <= 1.
+    return (max(0.0, min(lo, p)), min(1.0, max(hi, p)))
 
 
 def mcnemar_exact(b: int, c: int) -> float:

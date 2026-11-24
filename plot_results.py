@@ -205,7 +205,8 @@ def fig_correct(review: pd.DataFrame, out: Path) -> bool:
 
     fig, ax = plt.subplots(figsize=(1.2 * len(configs) + 2.2, 3.4))
     xs = np.arange(len(configs))
-    ax.errorbar(xs, rate, yerr=[rate - ci[:, 0], ci[:, 1] - rate], fmt="none",
+    yerr = np.clip([rate - ci[:, 0], ci[:, 1] - rate], 0, None)
+    ax.errorbar(xs, rate, yerr=yerr, fmt="none",
                 ecolor="#444444", elinewidth=1.1, capsize=3, zorder=2)
     ax.scatter(xs, rate, s=55, color="#1f6fb4", zorder=3)
     for x, r, h, n in zip(xs, rate, hits, ns):

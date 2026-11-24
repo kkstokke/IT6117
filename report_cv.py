@@ -154,7 +154,7 @@ def main() -> None:
     s = s.sort_values(["model", "condition", "k"], key=lambda col: col.map(order) if col.name == "condition" else col)
     colors = {"none": "#8c8c8c", "random": "#b3a369", "tfidf": "#1f6fb4", "oracle": "#6a4c93"}
     xs = np.arange(len(s))
-    err = np.vstack([s["score"] - s["ci_lo"], s["ci_hi"] - s["score"]])
+    err = np.clip(np.vstack([s["score"] - s["ci_lo"], s["ci_hi"] - s["score"]]), 0, None)
     ax1.errorbar(xs, s["score"], yerr=err, fmt="none", ecolor="#444444", elinewidth=1.1, capsize=3, zorder=2)
     ax1.scatter(xs, s["score"], s=58, zorder=3,
                 color=[colors.get(c, "#1f6fb4") for c in s["condition"]])
