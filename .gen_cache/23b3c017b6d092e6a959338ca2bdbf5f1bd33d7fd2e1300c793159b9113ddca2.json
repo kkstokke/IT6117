@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM ocr_documents d WHERE d.text_tsv @@ to_tsquery('norwegian', 'elektrosjokk') OR d.text_tsv @@ to_tsquery('norwegian', 'elektrokonvulsiv behandling');", "seconds": 1.837851167001645}

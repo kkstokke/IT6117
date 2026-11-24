@@ -1,1 +1,0 @@
-{"model": "n2s-qw25:latest", "response": "```sql\nSELECT o.person_id, count(*) AS n \nFROM ocr_documents o \nWHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi') \nGROUP BY o.person_id \nORDER BY n DESC;\n```", "seconds": 2.84340433300531}

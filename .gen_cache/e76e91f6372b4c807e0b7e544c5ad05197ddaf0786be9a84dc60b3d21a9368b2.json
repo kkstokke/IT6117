@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT ocr_documents.id, ocr_documents.text FROM ocr_documents JOIN diagnoses ON ocr_documents.id = diagnoses.document_id WHERE diagnoses.icd IN (353, 345, 40, 41) AND to_tsvector('norwegian', ocr_documents.text) @@ to_tsquery('norwegian', 'epilepsi');", "seconds": 2.7945105000108015}

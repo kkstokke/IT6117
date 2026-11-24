@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM diagnoses d JOIN ocr_documents o ON d.document_id = o.id WHERE d.icd = 35 AND d.date < '2005-01-01' AND o.text_tsv @@ to_tsquery('norwegian', 'operasjon');", "seconds": 2.0034722499985946}

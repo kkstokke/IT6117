@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM diagnoses d WHERE d.icd IN (300, 295, 295) AND d.text ilike '%schizofreni%' ORDER BY d.icd NULLS LAST;", "seconds": 1.6257317080016946}

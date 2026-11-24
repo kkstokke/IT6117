@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM ocr_documents d JOIN diagnoses d2 ON d.id = d2.document_id WHERE d2.icd IN (540, 531, 25) AND d2.text_tsv @@ to_tsquery('norwegian', 'magesår');", "seconds": 2.019461916992441}

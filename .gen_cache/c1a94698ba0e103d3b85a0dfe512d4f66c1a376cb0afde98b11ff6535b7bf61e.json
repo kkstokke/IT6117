@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM diagnoses d WHERE d.icd IN (260, 250, 10, 11, 12, 13, 14) AND d.text ilike '%diabetes mellitus%';", "seconds": 1.7100855000026058}

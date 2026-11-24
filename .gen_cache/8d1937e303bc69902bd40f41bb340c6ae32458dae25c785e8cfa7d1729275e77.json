@@ -1,1 +1,0 @@
-{"model": "n2s-qw25coder:latest", "response": "```sql\nSELECT d.text\nFROM diagnoses d\nJOIN persons p ON d.person_id = p.id\nWHERE d.code IN ('300', '295', 'F20')\nAND p.gender = 'Mann'\nAND p.age BETWEEN 18 AND 65;\n```", "seconds": 3.0841570000047795}

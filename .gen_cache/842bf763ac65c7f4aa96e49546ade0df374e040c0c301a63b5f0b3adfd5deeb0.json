@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM ocr_documents d WHERE d.text ilike '%insulinsjokk%' OR d.text ilike '%insulinkoma%';", "seconds": 1.2263807500130497}

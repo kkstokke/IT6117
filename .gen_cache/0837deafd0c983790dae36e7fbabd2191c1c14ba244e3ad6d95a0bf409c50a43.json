@@ -1,1 +1,0 @@
-{"model": "n2s-qw25coder:latest", "response": "```sql\nSELECT d.text\nFROM diagnoses d\nJOIN persons p ON d.person_id = p.id\nWHERE d.code IN ('350', '342', '332', 'G20')\nAND p.dar = TRUE;\n```", "seconds": 2.6362905830028467}

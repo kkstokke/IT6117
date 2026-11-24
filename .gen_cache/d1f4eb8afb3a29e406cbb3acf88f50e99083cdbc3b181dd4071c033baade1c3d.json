@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi') GROUP BY o.person_id ORDER BY n DESC;", "seconds": 1.952967917008209}

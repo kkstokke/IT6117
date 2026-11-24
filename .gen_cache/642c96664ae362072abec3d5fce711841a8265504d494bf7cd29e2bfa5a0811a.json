@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM ocr_documents d WHERE d.text ilike 'tuberkul%' ORDER BY d.text NULLS LAST;", "seconds": 1.0373770830046851}

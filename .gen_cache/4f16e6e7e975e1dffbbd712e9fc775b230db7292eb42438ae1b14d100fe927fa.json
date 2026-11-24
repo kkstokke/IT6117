@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT d.text FROM diagnoses d JOIN ocr_documents o ON d.document_id = o.id WHERE d.icd = 18 AND d.date > '1989-12-31' AND d.date < '2001-01-01' AND o.text_tsv @@ to_tsquery('norwegian', 'cellegift') AND o.text_tsv @@ to_tsquery('norwegian', 'strålebehandling');", "seconds": 3.066222833003849}

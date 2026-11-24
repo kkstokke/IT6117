@@ -1,1 +1,0 @@
-{"model": "n2s-sql:latest", "response": "SELECT COUNT(*) FROM ocr_documents d WHERE d.text_tsv @@ to_tsquery('norwegian', 'penicillin') AND d.text_tsv @@ to_tsquery('norwegian', 'lungebetennelse');", "seconds": 1.625823542010039}
