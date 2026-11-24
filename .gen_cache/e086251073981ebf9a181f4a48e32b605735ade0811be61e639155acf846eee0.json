@@ -1,0 +1,1 @@
+{"model": "n2s-qw25coder:latest", "response": "```sql\nSELECT o.person_id, COUNT(*) AS n \nFROM ocr_documents o \nWHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | elektrokonvulsiv behandling') \nGROUP BY o.person_id \nORDER BY n DESC;\n```", "seconds": 4.743425375010702}

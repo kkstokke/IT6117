@@ -1,0 +1,1 @@
+{"model": "n2s-sql:latest", "response": "SELECT d.text FROM diagnoses d WHERE d.icd IN (322, 303, 10) AND d.text ilike '%alkoholisme%alkoholmisbruk%etylisme%' AND d.text_tsv @@ to_tsquery('norwegian', 'alkoholisme');", "seconds": 2.326822125003673}

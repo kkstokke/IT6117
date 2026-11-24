@@ -294,8 +294,18 @@ def sql_functions(canon: str) -> set[str]:
     return {
         m.group(1)
         for m in re.finditer(r"(?<![\w.])([a-z_][a-z0-9_]*)\s*\(", canon)
-        if m.group(1) not in {"select", "where", "and", "or", "not", "in", "on", "values"}
+        if m.group(1) not in _PAREN_KEYWORDS
     }
+
+
+# Keywords that are legitimately followed by "(" without being function calls:
+# EXISTS (subquery), WITH x AS (subquery), IN (list), OVER (window), ...
+_PAREN_KEYWORDS = {
+    "select", "from", "where", "and", "or", "not", "in", "on", "values", "exists",
+    "as", "any", "all", "some", "over", "filter", "using", "join", "union",
+    "intersect", "except", "when", "then", "else", "case", "having", "by",
+    "with", "recursive", "lateral", "between", "like", "ilike", "is", "distinct",
+}
 
 
 _TSCONFIG = re.compile(r"(?i)to_ts(?:vector|query)\s*\(\s*'([a-z_0-9]+)'")
@@ -718,6 +728,36 @@ class MockModel:
         if broken == item["sql"]:
             broken = re.sub(r"(?i)\bwhere\b.*?(?=group\s+by|order\s+by|$)", "", item["sql"], count=1, flags=re.S)
         return broken if broken != item["sql"] else "SELECT count(*) FROM persons;"
+
+
+def check_ollama(models: list[str], timeout: int = 10) -> str:
+    """Pre-flight: is Ollama up, and does it have every requested model?
+
+    Returns "" when everything is in place, otherwise a message to exit with.
+    Without this, an unreachable server or a mistyped tag turns every generation
+    into an error row, and the summary shows a table of zeros that reads exactly
+    like a model that got everything wrong.
+    """
+    real = [m for m in models if not m.startswith("mock")]
+    if not real:
+        return ""
+    import requests
+
+    tags_url = OLLAMA_URL.rsplit("/api/", 1)[0] + "/api/tags"
+    try:
+        r = requests.get(tags_url, timeout=timeout)
+        r.raise_for_status()
+        have = [m.get("name", "") for m in r.json().get("models", [])]
+    except Exception as e:
+        return (f"Ollama is not reachable at {tags_url} ({type(e).__name__}).\n"
+                f"Start it (`ollama serve`) or set OLLAMA_URL, then run again.")
+    known = set(have) | {h.split(":")[0] for h in have if h.endswith(":latest")}
+    missing = [m for m in real if m not in known]
+    if missing:
+        return (f"Ollama has no model named {', '.join(missing)}.\n"
+                f"Available: {', '.join(sorted(have)) or '(none)'}\n"
+                f"Pass one of those with --models.")
+    return ""
 
 
 def generate(

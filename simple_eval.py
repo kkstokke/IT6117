@@ -2,12 +2,17 @@
 """
 simple_eval.py -- evaluate generated SQL against gold SQL. No database.
 
-    python simple_eval.py --models nl2sql-qwen --k 0 3 5        # 1. generate and screen
+    python simple_eval.py --models nl2sql-qwen --k 0 1 3        # 1. generate and screen
     python simple_eval.py --grade review.csv                    # 2. score your labels
 
-examples.json is the retrieval corpus, new_examples.json the held-out test set.
-The two files are disjoint, so no item is ever retrieved for itself and no
-cross-validation is needed.
+examples.json holds the golden question/SQL pairs, and the same file is what the
+RAG retrieves from. Scoring a golden question while its own pair sits in the
+retrieval corpus would hand the model the answer, so the evaluation is
+LEAVE-ONE-OUT: each golden question is answered with the OTHER pairs as the
+corpus, and its own pair (plus any near-duplicate) withheld.
+
+Pass --test other.json to score a separate held-out file instead; the same
+withholding rule is applied to it.
 
 Without a database, correctness cannot be decided automatically: two queries that
 look different can return the same rows, and two that look similar can return
@@ -27,6 +32,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -80,20 +86,26 @@ def grade(review_path: Path) -> None:
           f"provisional.")
     if n < 20:
         print(f"{n} test items cannot support a claim that one configuration beats another. "
-              f"To get\nthere you need roughly 30-50 held-out questions, or the "
-              f"cross-validated harness\n(run_cv.py) which reuses the whole pool.")
+              f"That\ntakes roughly 30-50 golden pairs; every pair added to examples.json "
+              f"is used both\nas a test item and as a retrievable example.")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--grade", default="", help="score a hand-labelled review.csv and exit")
     ap.add_argument("--models", nargs="+", default=["nl2sql-qwen"])
-    ap.add_argument("--k", nargs="+", type=int, default=[0, 3, 5])
+    ap.add_argument("--k", nargs="+", type=int, default=[0, 1, 3],
+                    help="number of retrieved examples; 0 = schema only")
     ap.add_argument("--corpus", default="examples.json")
-    ap.add_argument("--test", default="new_examples.json")
-    ap.add_argument("--out", default="simple_results.csv")
+    ap.add_argument("--test", default="",
+                    help="held-out file; default: the corpus itself, leave-one-out")
+    ap.add_argument("--out", "--results", dest="out", default="simple_results.csv",
+                    help="where to write the per-row results")
     ap.add_argument("--review", default="review.csv")
     ap.add_argument("--cache", default=".gen_cache")
+    ap.add_argument("--no-cache", action="store_true",
+                    help="ignore cached model responses; use after rebuilding a model "
+                         "under the same Ollama tag or editing its Modelfile")
     ap.add_argument("--leak-threshold", type=float, default=0.80,
                     help="drop corpus examples this similar to a test question "
                          "(1.1 disables leakage control)")
@@ -105,8 +117,21 @@ def main() -> None:
     if a.grade:
         return grade(here / a.grade)
 
-    corpus = json.loads((here / a.corpus).read_text(encoding="utf-8"))
-    tests = json.loads((here / a.test).read_text(encoding="utf-8"))
+    corpus_path = here / a.corpus
+    if not corpus_path.exists():
+        sys.exit(f"corpus file not found: {corpus_path}")
+    corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+    loo = not a.test or a.test == a.corpus
+    test_name = a.corpus if loo else a.test
+    if not loo and not (here / a.test).exists():
+        sys.exit(f"test file not found: {here / a.test}")
+    # A separate list of dicts even in leave-one-out mode: test items get private
+    # keys (_corpus, id) that must not leak into the examples shown to the model.
+    tests = [dict(e) for e in (corpus if loo else
+                               json.loads((here / a.test).read_text(encoding="utf-8")))]
+    tests = [t for t in tests if t.get("question", "").strip() and t.get("sql", "").strip()]
+    if not tests:
+        sys.exit(f"no question/sql pairs in {test_name}")
     for i, t in enumerate(tests):
         t.setdefault("id", f"t{i:02d}")
         t.setdefault("difficulty", ek.tag_difficulty(t["sql"]))
@@ -131,7 +156,7 @@ def main() -> None:
     if c_cfg != t_cfg and (c_cfg or t_cfg):
         print(f"WARNING: corpus and test set disagree on the text-search configuration.\n"
               f"  {a.corpus}: {sorted(c_cfg) or 'none'}\n"
-              f"  {a.test}: {sorted(t_cfg) or 'none'}\n"
+              f"  {test_name}: {sorted(t_cfg) or 'none'}\n"
               f"  The retrieved examples will teach the model the corpus spelling, which the\n"
               f"  gold queries then score as wrong. Make both match whatever the database\n"
               f"  actually has (\\dF in psql lists the configurations) before trusting any\n"
@@ -145,11 +170,10 @@ def main() -> None:
               file=sys.stderr)
 
     # --- leakage control ---------------------------------------------------
-    # new_examples.json is currently a SUBSET of examples.json: all five
-    # questions and their SQL appear verbatim in the corpus. Retrieved
-    # unmodified, the model is handed the gold answer and the score is
-    # meaningless. For each test item the corpus is therefore stripped of that
-    # item and of anything close to it, which is leave-one-out retrieval.
+    # The golden pairs are also the retrieval corpus. Retrieved unmodified, the
+    # model is handed the gold answer and the score is meaningless. For each
+    # test item the corpus is therefore stripped of that item and of anything
+    # close to it, which is leave-one-out retrieval.
     corpus_tf = ek.Tfidf([e["question"] for e in corpus])
     gold_norm = {ek.normalise_sql(e["sql"]): i for i, e in enumerate(corpus)}
     leak_report = []
@@ -173,9 +197,26 @@ def main() -> None:
             print(f"  {item_id}: dropped {d}, closest remaining example {closest:.2f}",
                   file=sys.stderr)
 
-    if any(k > 0 for k in a.k) and not ek.app_retriever_available():
+    # nl2sql.retrieve returns the whole corpus, unranked, once k reaches its
+    # size. Requesting more examples than exist would label a run "k=5" while
+    # showing fewer, so k is capped at what every item can actually get.
+    avail = min(len(t["_corpus"]) for t in tests)
+    ks = sorted({min(k, avail) for k in a.k if k >= 0})
+    if ks != sorted(set(a.k)):
+        print(f"note: only {avail} example(s) are available per item after withholding; "
+              f"k = {sorted(set(a.k))} becomes k = {ks}", file=sys.stderr)
+    if avail and max(ks) >= avail:
+        print(f"note: at k = {avail} every available example is shown, so nothing is "
+              f"being retrieved -- that run measures few-shot prompting, not retrieval.",
+              file=sys.stderr)
+
+    if any(k > 0 for k in ks) and not ek.app_retriever_available():
         sys.exit("scikit-learn is missing, so nl2sql.retrieve() returns examples[:k] instead "
                  "of retrieving.\nInstall it before evaluating retrieval.")
+
+    problem = ek.check_ollama(a.models)
+    if problem:
+        sys.exit(problem)
 
     tables = ek.schema_table_names()
     try:
@@ -188,7 +229,7 @@ def main() -> None:
     schema_text = ek.load_schema_text()
     rows = []
     for model in a.models:
-        for k in sorted(set(a.k)):
+        for k in ks:
             for t in tests:
                 shots = ek.select_examples(
                     {"id": t["id"], "question": t["question"], "sql": t["sql"]},
@@ -197,7 +238,7 @@ def main() -> None:
                 prompt = ek.build_prompt(t["question"], shots, schema_text)
                 try:
                     raw, secs, cached = ek.generate(
-                        prompt, model, here / a.cache,
+                        prompt, model, None if a.no_cache else here / a.cache,
                         keep_alive="0s" if a.unload else None,
                         mock_args=(t, shots, "tfidf"),
                     )
@@ -237,14 +278,18 @@ def main() -> None:
 
     # ---- console ---------------------------------------------------------
     usable = sorted({len(t["_corpus"]) for t in tests})
-    print(f"\n{len(tests)} held-out questions from {a.test}; retrieval corpus "
-          f"{len(corpus)} examples, "
-          f"{usable[0] if len(usable) == 1 else f'{usable[0]}-{usable[-1]}'} "
-          f"usable per item after leakage control\n")
+    span = usable[0] if len(usable) == 1 else f"{usable[0]}-{usable[-1]}"
+    if loo:
+        print(f"\n{len(tests)} golden questions from {test_name}, leave-one-out: each is "
+              f"answered with the\nother {span} pair(s) as the retrieval corpus, its own "
+              f"pair withheld\n")
+    else:
+        print(f"\n{len(tests)} held-out questions from {test_name}; retrieval corpus "
+              f"{len(corpus)} examples, {span} usable per item after withholding\n")
     print(f"{'model':<22} {'k':>2} {'valid':>6} {'tables':>7} {'cols':>6} {'values':>7} "
           f"{'funcs':>6} {'clauses':>8} {'exact':>6} {'med s':>6}")
     for model in a.models:
-        for k in sorted(set(a.k)):
+        for k in ks:
             sub = [r for r in rows if r["model"] == model and r["k"] == k]
             if not sub:
                 continue
@@ -253,7 +298,13 @@ def main() -> None:
             print(f"{model:<22} {k:>2} {mean('valid'):>6.0%} {mean('table_f1'):>7.2f} "
                   f"{mean('column_f1'):>6.2f} {mean('literal_f1'):>7.2f} "
                   f"{mean('function_f1'):>6.2f} {mean('clause_match'):>8.2f} "
-                  f"{mean('exact_match'):>6.2f} {secs[len(secs) // 2]:>6.1f}")
+                  f"{mean('exact_match'):>6.2f} {statistics.median(secs):>6.1f}")
+
+    failed = [r for r in rows if r["gen_error"]]
+    if failed:
+        print(f"\n{len(failed)} of {len(rows)} generations produced no usable SQL and are "
+              f"scored 0 above;\nthe reason is in the gen_error column, e.g.: "
+              f"{failed[0]['gen_error'][:90]}")
 
     print("\nper item (component_match is a strict screen, not a verdict):")
     for r in rows:

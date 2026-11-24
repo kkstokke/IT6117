@@ -1,0 +1,1 @@
+{"model": "n2s-sql:latest", "response": "SELECT ocr_documents.id, ocr_documents.text FROM ocr_documents JOIN diagnoses ON ocr_documents.id = diagnoses.document_id WHERE diagnoses.icd IN (21, 22) AND ocr_documents.text_tsv @@ to_tsquery('norwegian', 'ekg') AND ocr_documents.created_at > '1999-01-01' ORDER BY ocr_documents.id NULLS LAST;", "seconds": 2.8188853329920676}

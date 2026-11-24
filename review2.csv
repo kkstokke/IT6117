@@ -1,0 +1,447 @@
+model,k,item_id,question,gold_sql,pred_sql,correct,error_category,note
+n2s-qw25:latest,0,t00,"Pasienter med astma (ICD-7: 241, ICD-8/9: 493, ICD-10: J45 eller J46)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '241%') OR (d.icd IN (8, 9) AND d.code LIKE '493%') OR (d.icd = 10 AND (d.code ILIKE 'J45%' OR d.code ILIKE 'J46%')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS patient_id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN diagnoses d ON p.id = d.person_id
+WHERE d.code IN ('241', '493', 'J45', 'J46')
+  AND d.icd IN (7, 8, 9, 10);",,,
+n2s-qw25:latest,0,t01,"Pasienter med diabetes mellitus (ICD-7: 260, ICD-8/9: 250, ICD-10: E10, E11, E12, E13 eller E14)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '260%') OR (d.icd IN (8, 9) AND d.code LIKE '250%') OR (d.icd = 10 AND (d.code ILIKE 'E10%' OR d.code ILIKE 'E11%' OR d.code ILIKE 'E12%' OR d.code ILIKE 'E13%' OR d.code ILIKE 'E14%')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS patient_id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN diagnoses d ON p.id = d.person_id
+WHERE d.code IN ('260', '250', 'E10', 'E11', 'E12', 'E13', 'E14')
+  AND d.icd IN (7, 8, 9, 10);",,,
+n2s-qw25:latest,0,t02,"Pasienter med epilepsi (ICD-7: 353, ICD-8/9: 345, ICD-10: G40 eller G41)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '353%') OR (d.icd IN (8, 9) AND d.code LIKE '345%') OR (d.icd = 10 AND (d.code ILIKE 'G40%' OR d.code ILIKE 'G41%')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS patient_id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN diagnoses d ON p.id = d.person_id
+WHERE d.code IN ('353', '345', 'G40', 'G41')
+  AND d.icd IN (7, 8, 9, 10);",,,
+n2s-qw25:latest,0,t03,"Pasienter med schizofreni (ICD-7: 300, ICD-8/9: 295, ICD-10: F20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '300%') OR (d.icd IN (8, 9) AND d.code LIKE '295%') OR (d.icd = 10 AND d.code ILIKE 'F20%') GROUP BY p.id ORDER BY n DESC;","SELECT d.text
+FROM diagnoses d
+JOIN persons p ON d.person_id = p.id
+WHERE d.code IN ('300', '295', 'F20')
+  AND p.gender = 'Mann'
+  AND p.age BETWEEN 18 AND 65;",,,
+n2s-qw25:latest,0,t04,"Pasienter med Parkinsons sykdom (ICD-7: 350, ICD-8: 342, ICD-9: 332, ICD-10: G20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '350%') OR (d.icd = 8 AND d.code LIKE '342%') OR (d.icd = 9 AND d.code LIKE '332%') OR (d.icd = 10 AND d.code ILIKE 'G20%') GROUP BY p.id ORDER BY n DESC;","SELECT d.text
+FROM diagnoses d
+JOIN persons p ON d.person_id = p.id
+WHERE d.code IN ('350', '342', '332', 'G20')
+  AND p.dar = TRUE;",,,
+n2s-qw25:latest,0,t05,"Pasienter med alkoholisme (ICD-7: 322, ICD-8/9: 303, ICD-10: F10, eller ordene alkoholisme, alkoholmisbruk eller etylisme i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '322%') OR (d.icd IN (8, 9) AND d.code LIKE '303%') OR (d.icd = 10 AND d.code ILIKE 'F10%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'alkoholisme | alkoholmisbruk | etylisme')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+WHERE (od.text_tsv @@ to_tsquery('norwegian', 'alkoholisme') OR od.text_tsv @@ to_tsquery('norwegian', 'alkoholmisbruk') OR od.text_tsv @@ to_tsquery('norwegian', 'etylisme'))
+  OR (od.text LIKE '%322%' OR od.text LIKE '%303%' OR od.text LIKE '%F10%')
+LIMIT 100;",,,
+n2s-qw25:latest,0,t06,"Pasienter med psoriasis (ICD-7: 706, ICD-8/9: 696, ICD-10: L40, eller ordet psoriasis i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '706%') OR (d.icd IN (8, 9) AND d.code LIKE '696%') OR (d.icd = 10 AND d.code ILIKE 'L40%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'psoriasis')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN diagnoses d ON od.id = d.document_id
+WHERE (d.code IN ('706', '696', 'L40') OR d.text ILIKE '%psoriasis%')
+  AND d.icd IS NOT NULL;",,,
+n2s-qw25:latest,0,t07,"Pasienter med revmatoid artritt (ICD-7: 722, ICD-8: 712, ICD-9: 714, ICD-10: M05 eller M06, eller både revmatoid og artritt i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '722%') OR (d.icd = 8 AND d.code LIKE '712%') OR (d.icd = 9 AND d.code LIKE '714%') OR (d.icd = 10 AND (d.code ILIKE 'M05%' OR d.code ILIKE 'M06%')) OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'revmatoid & artritt')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN diagnoses d ON od.id = d.document_id
+WHERE d.text_tsv @@ to_tsquery('norwegian', 'revmatoid & artritt')
+  OR d.code IN ('722', '712', '714', 'M05', 'M06')
+  OR (d.text LIKE '%revmatoid%' AND d.text LIKE '%artritt%')
+  AND (d.icd IS NULL OR d.icd = 0);",,,
+n2s-qw25:latest,0,t08,"Pasienter med hjerteinfarkt (I21 eller I22) i journaler med første kontakt etter 1999, der skannede dokumenter nevner ekg","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '2000-01-01' AND (d.code ILIKE 'I21%' OR d.code ILIKE 'I22%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'ekg')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN ocr_document_terms_pages odt ON od.id = odt.ocr_document_id
+WHERE (p.dar_diagnoses @> ARRAY['I21', 'I22'] OR p.dar_causes @> ARRAY['I21', 'I22'])
+  AND j.first_contact > '1999-12-31'
+  AND odt.term = 'ekg';",,,
+n2s-qw25:latest,0,t09,"Pasienter med akutt blindtarmbetennelse (K35) i journaler med siste kontakt før 2005, der skannede dokumenter nevner operasjon","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.last_contact < DATE '2005-01-01' AND d.code ILIKE 'K35%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'operasjon')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN procedures pr ON od.id = pr.document_id
+JOIN diagnoses d ON pr.document_id = d.document_id
+WHERE d.code = 'K35'
+  AND j.last_contact < '2005-01-01'
+  AND pr.text_tsv @@ to_tsquery('norwegian', 'operasjon');",,,
+n2s-qw25:latest,0,t10,"Pasienter med tykktarmskreft (C18) i journaler med første kontakt etter 1989 og siste kontakt før 2001, der skannede dokumenter nevner cellegift eller strålebehandling","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1990-01-01' AND j.last_contact < DATE '2001-01-01' AND d.code ILIKE 'C18%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'cellegift | strålebehandling')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN diagnoses d ON p.id = d.person_id
+JOIN ocr_documents od ON p.id = od.person_id
+WHERE d.code = 'C18'
+  AND j.first_contact > '1989-12-31'
+  AND j.last_contact < '2001-01-01'
+  AND (od.text_tsv @@ to_tsquery('norwegian', 'cellegift') OR od.text_tsv @@ to_tsquery('norwegian', 'strålebehandling'));",,,
+n2s-qw25:latest,0,t11,"Pasienter med lungekreft (C34) i journaler med første kontakt etter 1994 og siste kontakt før 2010, der skannede dokumenter nevner røntgen","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1995-01-01' AND j.last_contact < DATE '2010-01-01' AND d.code ILIKE 'C34%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'røntgen')) GROUP BY p.id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN diagnoses d ON p.id = d.person_id
+JOIN ocr_documents od ON p.id = od.person_id
+WHERE d.code = 'C34'
+  AND j.first_contact > '1994-12-31'
+  AND j.last_contact < '2010-12-31'
+  AND 'røntgen' @@ od.text_tsv;",,,
+n2s-qw25:latest,0,t12,Pasienter der skannede dokumenter nevner elektrosjokk eller elektrokonvulsiv behandling,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | (elektrokonvulsiv <-> behandling)') GROUP BY o.person_id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+WHERE od.text_tsv @@ to_tsquery('norwegian', 'elektrosjokk | elektrokonvulsiv behandling');",,,
+n2s-qw25:latest,0,t13,Pasienter der skannede dokumenter nevner lobotomi eller leukotomi,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi') GROUP BY o.person_id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+WHERE od.text_tsv @@ to_tsquery('norwegian', 'lobotomi | leukotomi');",,,
+n2s-qw25:latest,0,t14,Pasienter der skannede dokumenter nevner insulinsjokk eller insulinkoma,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma') GROUP BY o.person_id ORDER BY n DESC;","SELECT DISTINCT d.text
+FROM diagnoses d
+JOIN ocr_documents o ON d.document_id = o.document_id
+WHERE o.text_tsv @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma');",,,
+n2s-qw25:latest,0,t15,Pasienter der skannede dokumenter nevner både penicillin og lungebetennelse,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'penicillin & lungebetennelse') GROUP BY o.person_id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+WHERE od.text_tsv @@ to_tsquery('norwegian', 'penicillin & lungebetennelse');",,,
+n2s-qw25:latest,0,t16,Pasienter der skannede dokumenter nevner ord som begynner med tuberkul,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'tuberkul:*') GROUP BY o.person_id ORDER BY n DESC;","SELECT d.text
+FROM ocr_documents o
+JOIN ocr_document_terms_pages odt ON o.id = odt.ocr_document_id
+JOIN ocr_document_term_stats odtts ON odt.term = odtts.term
+JOIN diagnoses d ON o.document_id = d.document_id
+WHERE odtts.term LIKE 'tuberkul%'
+  AND odtts.document_count > 0
+  AND odtts.hit_count > 0;",,,
+n2s-qw25:latest,0,t17,"Pasienter med brystkreft (ICD-7: 170, ICD-8/9: 174, ICD-10: C50, eller bryst og kreft/cancer i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '170%') OR (d.icd IN (8, 9) AND d.code LIKE '174%') OR (d.icd = 10 AND d.code ILIKE 'C50%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'bryst:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN diagnoses d ON od.id = d.document_id
+WHERE d.code IN ('170', '174', 'C50')
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%'
+  OR d.text LIKE '%brystkreft%'
+  OR d.text LIKE '%bryst og kreft%'
+  OR d.text LIKE '%cancer%'
+  OR d.text LIKE '%kreft%';",,,
+n2s-qw25:latest,0,t18,"Pasienter med magesår (ICD-7: 540, ICD-8/9: 531, ICD-10: K25, eller magesår eller ulcus ventriculi i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '540%') OR (d.icd IN (8, 9) AND d.code LIKE '531%') OR (d.icd = 10 AND d.code ILIKE 'K25%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'magesår | (ulcus <-> ventriculi)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","SELECT DISTINCT p.id AS person_id, p.birth_date, p.death_date, p.age, p.gender, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+WHERE (od.text_tsv @@ to_tsquery('norwegian', 'magesår') OR od.text_tsv @@ to_tsquery('norwegian', 'ulcus ventriculi'))
+  AND (od.text LIKE '%540%' OR od.text LIKE '%531%' OR od.text LIKE '%K25%')
+LIMIT 100;",,,
+n2s-qw25:latest,0,t19,"Pasienter med manisk-depressiv lidelse (ICD-7: 301, ICD-8/9: 296, ICD-10: F30 eller F31, eller både manisk og depressiv i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '301%') OR (d.icd IN (8, 9) AND d.code LIKE '296%') OR (d.icd = 10 AND (d.code ILIKE 'F30%' OR d.code ILIKE 'F31%')) UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'manisk & depressiv')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","SELECT DISTINCT p.id, p.gender, p.birth_date, p.death_date, p.age, p.birth_place, p.birth_county, p.birth_country, p.residence_place, p.residence_postcode, p.residence_county, p.lmr, p.dar, p.dar_causes, p.dar_assists, p.dar_diagnoses
+FROM persons p
+JOIN journals j ON p.id = j.person_id
+JOIN ocr_documents od ON j.id = od.journal_id
+JOIN diagnoses d ON od.id = d.document_id
+WHERE d.code IN ('301', '296', 'F30', 'F31')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depressiv%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%depressiv%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%manisk%' AND d.text LIKE '%depresjon%')
+  OR (d.text LIKE '%;",,,
+n2s-qw25:latest,1,t00,"Pasienter med astma (ICD-7: 241, ICD-8/9: 493, ICD-10: J45 eller J46)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '241%') OR (d.icd IN (8, 9) AND d.code LIKE '493%') OR (d.icd = 10 AND (d.code ILIKE 'J45%' OR d.code ILIKE 'J46%')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '241%') OR (d.icd IN (8, 9) AND d.code LIKE '493%') OR (d.icd = 10 AND d.code ILIKE 'J45%' OR d.code ILIKE 'J46%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'astma'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t01,"Pasienter med diabetes mellitus (ICD-7: 260, ICD-8/9: 250, ICD-10: E10, E11, E12, E13 eller E14)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '260%') OR (d.icd IN (8, 9) AND d.code LIKE '250%') OR (d.icd = 10 AND (d.code ILIKE 'E10%' OR d.code ILIKE 'E11%' OR d.code ILIKE 'E12%' OR d.code ILIKE 'E13%' OR d.code ILIKE 'E14%')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '260%') OR (d.icd IN (8, 9) AND d.code LIKE '250%') OR (d.icd = 10 AND d.code IN ('E10', 'E11', 'E12', 'E13', 'E14')) UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'diabetes:* & mellitus'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t02,"Pasienter med epilepsi (ICD-7: 353, ICD-8/9: 345, ICD-10: G40 eller G41)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '353%') OR (d.icd IN (8, 9) AND d.code LIKE '345%') OR (d.icd = 10 AND (d.code ILIKE 'G40%' OR d.code ILIKE 'G41%')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '353%') OR (d.icd IN (8, 9) AND d.code LIKE '345%') OR (d.icd = 10 AND d.code ILIKE 'G40%' OR d.code ILIKE 'G41%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'epilepsi'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t03,"Pasienter med schizofreni (ICD-7: 300, ICD-8/9: 295, ICD-10: F20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '300%') OR (d.icd IN (8, 9) AND d.code LIKE '295%') OR (d.icd = 10 AND d.code ILIKE 'F20%') GROUP BY p.id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '300%') OR (d.icd IN (8, 9) AND d.code LIKE '295%') OR (d.icd = 10 AND d.code ILIKE 'F20%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'schizofreni'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t04,"Pasienter med Parkinsons sykdom (ICD-7: 350, ICD-8: 342, ICD-9: 332, ICD-10: G20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '350%') OR (d.icd = 8 AND d.code LIKE '342%') OR (d.icd = 9 AND d.code LIKE '332%') OR (d.icd = 10 AND d.code ILIKE 'G20%') GROUP BY p.id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '350%') OR (d.icd IN (8, 9) AND d.code LIKE '342%') OR (d.icd = 9 AND d.code LIKE '332%') OR (d.icd = 10 AND d.code ILIKE 'G20%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'parkinsons:*'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t05,"Pasienter med alkoholisme (ICD-7: 322, ICD-8/9: 303, ICD-10: F10, eller ordene alkoholisme, alkoholmisbruk eller etylisme i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '322%') OR (d.icd IN (8, 9) AND d.code LIKE '303%') OR (d.icd = 10 AND d.code ILIKE 'F10%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'alkoholisme | alkoholmisbruk | etylisme')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code LIKE '322%')
+  OR (d.icd IN (8, 9) AND d.code LIKE '303%')
+  OR (d.icd = 10 AND d.code LIKE 'F10%')
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'alkoholisme | alkoholmisbruk | etylisme'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t06,"Pasienter med psoriasis (ICD-7: 706, ICD-8/9: 696, ICD-10: L40, eller ordet psoriasis i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '706%') OR (d.icd IN (8, 9) AND d.code LIKE '696%') OR (d.icd = 10 AND d.code ILIKE 'L40%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'psoriasis')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code LIKE '706%')
+  OR (d.icd IN (8, 9) AND d.code LIKE '696%')
+  OR (d.icd = 10 AND d.code LIKE 'L40%')
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'psoriasis'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t07,"Pasienter med revmatoid artritt (ICD-7: 722, ICD-8: 712, ICD-9: 714, ICD-10: M05 eller M06, eller både revmatoid og artritt i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '722%') OR (d.icd = 8 AND d.code LIKE '712%') OR (d.icd = 9 AND d.code LIKE '714%') OR (d.icd = 10 AND (d.code ILIKE 'M05%' OR d.code ILIKE 'M06%')) OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'revmatoid & artritt')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code LIKE '722%')
+  OR (d.icd = 8 AND d.code LIKE '712%')
+  OR (d.icd = 9 AND d.code LIKE '714%')
+  OR (d.icd = 10 AND (d.code ILIKE 'M05%' OR d.code ILIKE 'M06%'))
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'revmatoid | artritt'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t08,"Pasienter med hjerteinfarkt (I21 eller I22) i journaler med første kontakt etter 1999, der skannede dokumenter nevner ekg","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '2000-01-01' AND (d.code ILIKE 'I21%' OR d.code ILIKE 'I22%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'ekg')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE j.first_contact >= DATE '2000-01-01'
+  AND (d.code ILIKE 'I21%' OR d.code ILIKE 'I22%')
+  AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'ekg'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t09,"Pasienter med akutt blindtarmbetennelse (K35) i journaler med siste kontakt før 2005, der skannede dokumenter nevner operasjon","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.last_contact < DATE '2005-01-01' AND d.code ILIKE 'K35%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'operasjon')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE j.last_contact < DATE '2005-01-01'
+  AND d.code = 'K35'
+  AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'operasjon'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t10,"Pasienter med tykktarmskreft (C18) i journaler med første kontakt etter 1989 og siste kontakt før 2001, der skannede dokumenter nevner cellegift eller strålebehandling","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1990-01-01' AND j.last_contact < DATE '2001-01-01' AND d.code ILIKE 'C18%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'cellegift | strålebehandling')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE j.first_contact >= DATE '1990-01-01'
+  AND j.last_contact < DATE '2002-01-01'
+  AND d.code = 'C18'
+  AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'cellegift OR strålebehandling'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t11,"Pasienter med lungekreft (C34) i journaler med første kontakt etter 1994 og siste kontakt før 2010, der skannede dokumenter nevner røntgen","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1995-01-01' AND j.last_contact < DATE '2010-01-01' AND d.code ILIKE 'C34%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'røntgen')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE j.first_contact >= DATE '1995-01-01'
+  AND j.last_contact < DATE '2010-01-01'
+  AND d.code = 'C34'
+  AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'røntgen'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t12,Pasienter der skannede dokumenter nevner elektrosjokk eller elektrokonvulsiv behandling,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | (elektrokonvulsiv <-> behandling)') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | elektrokonvulsiv behandling')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t13,Pasienter der skannede dokumenter nevner lobotomi eller leukotomi,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t14,Pasienter der skannede dokumenter nevner insulinsjokk eller insulinkoma,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t15,Pasienter der skannede dokumenter nevner både penicillin og lungebetennelse,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'penicillin & lungebetennelse') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'penicillin & (lungebetennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse | lunge betennelse;",,,
+n2s-qw25:latest,1,t16,Pasienter der skannede dokumenter nevner ord som begynner med tuberkul,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'tuberkul:*') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'tuberkul*')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t17,"Pasienter med brystkreft (ICD-7: 170, ICD-8/9: 174, ICD-10: C50, eller bryst og kreft/cancer i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '170%') OR (d.icd IN (8, 9) AND d.code LIKE '174%') OR (d.icd = 10 AND d.code ILIKE 'C50%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'bryst:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '170%') OR (d.icd IN (8, 9) AND d.code LIKE '174%') OR (d.icd = 10 AND d.code ILIKE 'C50%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'bryst:* & (kreft | cancer)'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t18,"Pasienter med magesår (ICD-7: 540, ICD-8/9: 531, ICD-10: K25, eller magesår eller ulcus ventriculi i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '540%') OR (d.icd IN (8, 9) AND d.code LIKE '531%') OR (d.icd = 10 AND d.code ILIKE 'K25%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'magesår | (ulcus <-> ventriculi)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '540%') OR (d.icd IN (8, 9) AND d.code LIKE '531%') OR (d.icd = 10 AND d.code ILIKE 'K25%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'magesar | ulcus ventriculi'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,1,t19,"Pasienter med manisk-depressiv lidelse (ICD-7: 301, ICD-8/9: 296, ICD-10: F30 eller F31, eller både manisk og depressiv i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '301%') OR (d.icd IN (8, 9) AND d.code LIKE '296%') OR (d.icd = 10 AND (d.code ILIKE 'F30%' OR d.code ILIKE 'F31%')) UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'manisk & depressiv')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '301%') OR (d.icd IN (8, 9) AND d.code LIKE '296%') OR (d.icd IN (10, 11) AND d.code ILIKE 'F30%' OR d.code ILIKE 'F31%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'manisk:* & (depressiv | lidelse)'))
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t00,"Pasienter med astma (ICD-7: 241, ICD-8/9: 493, ICD-10: J45 eller J46)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '241%') OR (d.icd IN (8, 9) AND d.code LIKE '493%') OR (d.icd = 10 AND (d.code ILIKE 'J45%' OR d.code ILIKE 'J46%')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code = '241')
+  OR (d.icd IN (8, 9) AND d.code = '493')
+  OR (d.icd = 10 AND d.code IN ('J45', 'J46'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t01,"Pasienter med diabetes mellitus (ICD-7: 260, ICD-8/9: 250, ICD-10: E10, E11, E12, E13 eller E14)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '260%') OR (d.icd IN (8, 9) AND d.code LIKE '250%') OR (d.icd = 10 AND (d.code ILIKE 'E10%' OR d.code ILIKE 'E11%' OR d.code ILIKE 'E12%' OR d.code ILIKE 'E13%' OR d.code ILIKE 'E14%')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code LIKE '260%')
+  OR (d.icd IN (8, 9) AND d.code LIKE '250%')
+  OR (d.icd = 10 AND d.code IN ('E10', 'E11', 'E12', 'E13', 'E14'))
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'diabetes <-> mellitus'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t02,"Pasienter med epilepsi (ICD-7: 353, ICD-8/9: 345, ICD-10: G40 eller G41)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '353%') OR (d.icd IN (8, 9) AND d.code LIKE '345%') OR (d.icd = 10 AND (d.code ILIKE 'G40%' OR d.code ILIKE 'G41%')) GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code = '353')
+  OR (d.icd IN (8, 9) AND d.code LIKE '345%')
+  OR (d.icd = 10 AND (d.code ILIKE 'G40%' OR d.code ILIKE 'G41%'))
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'epilepsi'))
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t03,"Pasienter med schizofreni (ICD-7: 300, ICD-8/9: 295, ICD-10: F20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '300%') OR (d.icd IN (8, 9) AND d.code LIKE '295%') OR (d.icd = 10 AND d.code ILIKE 'F20%') GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code = '300')
+  OR (d.icd IN (8, 9) AND d.code = '295')
+  OR (d.icd = 10 AND d.code = 'F20')
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t04,"Pasienter med Parkinsons sykdom (ICD-7: 350, ICD-8: 342, ICD-9: 332, ICD-10: G20)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '350%') OR (d.icd = 8 AND d.code LIKE '342%') OR (d.icd = 9 AND d.code LIKE '332%') OR (d.icd = 10 AND d.code ILIKE 'G20%') GROUP BY p.id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code = '350')
+  OR (d.icd = 8 AND d.code = '342')
+  OR (d.icd = 9 AND d.code = '332')
+  OR (d.icd = 10 AND d.code = 'G20')
+GROUP BY p.id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t05,"Pasienter med alkoholisme (ICD-7: 322, ICD-8/9: 303, ICD-10: F10, eller ordene alkoholisme, alkoholmisbruk eller etylisme i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '322%') OR (d.icd IN (8, 9) AND d.code LIKE '303%') OR (d.icd = 10 AND d.code ILIKE 'F10%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'alkoholisme | alkoholmisbruk | etylisme')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '322%') OR (d.icd IN (8, 9) AND d.code LIKE '303%') OR (d.icd = 10 AND d.code ILIKE 'F10%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'alkoholisme | alkoholmisbruk | etylisme')) )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t06,"Pasienter med psoriasis (ICD-7: 706, ICD-8/9: 696, ICD-10: L40, eller ordet psoriasis i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '706%') OR (d.icd IN (8, 9) AND d.code LIKE '696%') OR (d.icd = 10 AND d.code ILIKE 'L40%') OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'psoriasis')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '706%') OR (d.icd IN (8, 9) AND d.code LIKE '696%') OR (d.icd = 10 AND d.code ILIKE 'L40%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'psoriasis') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t07,"Pasienter med revmatoid artritt (ICD-7: 722, ICD-8: 712, ICD-9: 714, ICD-10: M05 eller M06, eller både revmatoid og artritt i diagnoseteksten når ICD-versjon mangler)","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE (d.icd = 7 AND d.code LIKE '722%') OR (d.icd = 8 AND d.code LIKE '712%') OR (d.icd = 9 AND d.code LIKE '714%') OR (d.icd = 10 AND (d.code ILIKE 'M05%' OR d.code ILIKE 'M06%')) OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'revmatoid & artritt')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '722%') OR (d.icd IN (8, 9) AND d.code LIKE '712%') OR (d.icd = 9 AND d.code LIKE '714%') OR (d.icd = 10 AND (d.code ILIKE 'M05%' OR d.code ILIKE 'M06%')) UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'revmatoid:artritt') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t08,"Pasienter med hjerteinfarkt (I21 eller I22) i journaler med første kontakt etter 1999, der skannede dokumenter nevner ekg","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '2000-01-01' AND (d.code ILIKE 'I21%' OR d.code ILIKE 'I22%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'ekg')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.code ILIKE 'I21%' OR d.code ILIKE 'I22%') AND j.first_contact >= DATE '1999-01-01' UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'ekg') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t09,"Pasienter med akutt blindtarmbetennelse (K35) i journaler med siste kontakt før 2005, der skannede dokumenter nevner operasjon","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.last_contact < DATE '2005-01-01' AND d.code ILIKE 'K35%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'operasjon')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE d.code ILIKE 'K35%' AND j.last_contact < DATE '2005-01-01' UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'operasjon') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t10,"Pasienter med tykktarmskreft (C18) i journaler med første kontakt etter 1989 og siste kontakt før 2001, der skannede dokumenter nevner cellegift eller strålebehandling","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1990-01-01' AND j.last_contact < DATE '2001-01-01' AND d.code ILIKE 'C18%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'cellegift | strålebehandling')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE d.code ILIKE 'C18%' AND j.first_contact >= DATE '1990-01-01' AND j.last_contact < DATE '2002-01-01' UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'cellegift | strålebehandling') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t11,"Pasienter med lungekreft (C34) i journaler med første kontakt etter 1994 og siste kontakt før 2010, der skannede dokumenter nevner røntgen","SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1995-01-01' AND j.last_contact < DATE '2010-01-01' AND d.code ILIKE 'C34%' AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'røntgen')) GROUP BY p.id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE d.icd = 10 AND d.code ILIKE 'C34%' UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'røntgen') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t12,Pasienter der skannede dokumenter nevner elektrosjokk eller elektrokonvulsiv behandling,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | (elektrokonvulsiv <-> behandling)') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'elektrosjokk | elektrokonvulsiv behandling')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t13,Pasienter der skannede dokumenter nevner lobotomi eller leukotomi,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'lobotomi | leukotomi')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t14,Pasienter der skannede dokumenter nevner insulinsjokk eller insulinkoma,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t15,Pasienter der skannede dokumenter nevner både penicillin og lungebetennelse,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'penicillin & lungebetennelse') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'penicillin')
+  AND EXISTS (SELECT 1 FROM ocr_documents o2 WHERE o2.journal_id = o.journal_id AND to_tsvector('norwegian', o2.text) @@ to_tsquery('norwegian', 'lungebetennelse'))
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t16,Pasienter der skannede dokumenter nevner ord som begynner med tuberkul,"SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'tuberkul:*') GROUP BY o.person_id ORDER BY n DESC;","SELECT o.person_id, count(*) AS n
+FROM ocr_documents o
+WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'tuberkul:*')
+GROUP BY o.person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t17,"Pasienter med brystkreft (ICD-7: 170, ICD-8/9: 174, ICD-10: C50, eller bryst og kreft/cancer i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '170%') OR (d.icd IN (8, 9) AND d.code LIKE '174%') OR (d.icd = 10 AND d.code ILIKE 'C50%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'bryst:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '170%') OR (d.icd IN (8, 9) AND d.code LIKE '174%') OR (d.icd = 10 AND d.code ILIKE 'C50%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'bryst:* & (kreft | cancer)') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t18,"Pasienter med magesår (ICD-7: 540, ICD-8/9: 531, ICD-10: K25, eller magesår eller ulcus ventriculi i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '540%') OR (d.icd IN (8, 9) AND d.code LIKE '531%') OR (d.icd = 10 AND d.code ILIKE 'K25%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'magesår | (ulcus <-> ventriculi)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","WITH hits AS ( SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '540%') OR (d.icd IN (8, 9) AND d.code LIKE '531%') OR (d.icd = 10 AND d.code ILIKE 'K25%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'magesår | ulcus ventriculi') )
+SELECT person_id, count(*) AS n
+FROM hits
+GROUP BY person_id
+ORDER BY n DESC;",,,
+n2s-qw25:latest,3,t19,"Pasienter med manisk-depressiv lidelse (ICD-7: 301, ICD-8/9: 296, ICD-10: F30 eller F31, eller både manisk og depressiv i skannede dokumenter)","WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '301%') OR (d.icd IN (8, 9) AND d.code LIKE '296%') OR (d.icd = 10 AND (d.code ILIKE 'F30%' OR d.code ILIKE 'F31%')) UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'manisk & depressiv')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;","SELECT p.id AS person_id, count(*) AS n
+FROM diagnoses d
+JOIN journals j ON j.id = d.journal_id
+JOIN persons p ON p.id = j.person_id
+WHERE (d.icd = 7 AND d.code = '301')
+  OR (d.icd IN (8, 9) AND d.code = '296')
+  OR (d.icd = 10 AND (d.code ILIKE 'F30%' OR d.code ILIKE 'F31%'))
+  OR (d.icd IS NULL AND to_tsvector('norwegian', d.text) @@ to_tsquery('norwegian', 'manisk <-> depressiv <-> lidelse'))
+GROUP BY p.id
+ORDER BY n DESC;",,,

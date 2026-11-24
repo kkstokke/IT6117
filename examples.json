@@ -5,7 +5,7 @@
   },
   {
     "question": "Pasienter med brudd i lårben (S72) eller legg/ankel (S82) i journaler med første kontakt etter 1995 og siste kontakt før 2008, der skannede dokumenter nevner epikrise",
-    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1996-01-01' AND j.last_contact < DATE '2008-01-01' AND (d.code ILIKE 'S72%' OR d.code ILIKE 'S82%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', 'epikrise')) GROUP BY p.id ORDER BY n DESC;"
+    "sql": "SELECT p.id AS person_id, count(*) AS n FROM diagnoses d JOIN journals j ON j.id = d.journal_id JOIN persons p ON p.id = j.person_id WHERE j.first_contact >= DATE '1996-01-01' AND j.last_contact < DATE '2008-01-01' AND (d.code ILIKE 'S72%' OR d.code ILIKE 'S82%') AND EXISTS (SELECT 1 FROM ocr_documents o WHERE o.journal_id = j.id AND to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'epikrise')) GROUP BY p.id ORDER BY n DESC;"
   },
   {
     "question": "Pasienter med hysteri, nevroser og beslektede tilstander (ICD-7: 311, ICD-8: 300, 3001, 30010, 30150, ICD-9: 3001, 30010, 30011, 30150, 2988*, eller relaterte ord i diagnoseteksten når ICD-versjon mangler)",
@@ -13,10 +13,10 @@
   },
   {
     "question": "Pasienter der skannede dokumenter nevner behandling med LSD (Delysid), psilocybin eller ketamin",
-    "sql": "SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', '(ketamin <1> terapi) | (ketamin <1> behandling) | (lsd <1> behandling) | (lsd <1> terapi) | (delysid <1> terapi) | (delysid <1> behandling) | delysid | delysidbehandling | delysidrus | delysidopplev | delysidbeh | delysidbehand | delysid-behandling | delysidbenh | lsd-beh | lsd-behandling | lsdbehand | lsdbehandling | lsdbe | lsd-terapi | lsdter | lsd-kur | psilocybin | psilocybinbehandling | psilocybinbeh | psilocybin-behandling | psilocybin-beh | psilocybinrus | psykolytisk | psykolytic | lysergsyrediethylamid | lysergsyr | lysergsyrebehandling') GROUP BY o.person_id ORDER BY n DESC;"
+    "sql": "SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', '(ketamin <1> terapi) | (ketamin <1> behandling) | (lsd <1> behandling) | (lsd <1> terapi) | (delysid <1> terapi) | (delysid <1> behandling) | delysid | delysidbehandling | delysidrus | delysidopplev | delysidbeh | delysidbehand | delysid-behandling | delysidbenh | lsd-beh | lsd-behandling | lsdbehand | lsdbehandling | lsdbe | lsd-terapi | lsdter | lsd-kur | psilocybin | psilocybinbehandling | psilocybinbeh | psilocybin-behandling | psilocybin-beh | psilocybinrus | psykolytisk | psykolytic | lysergsyrediethylamid | lysergsyr | lysergsyrebehandling') GROUP BY o.person_id ORDER BY n DESC;"
   },
   {
     "question": "Pasienter med prostatakreft (ICD-7: 177, ICD-8/9: 185, ICD-9: 2334, ICD-10: C61, eller prostata og kreft/cancer i skannede dokumenter)",
-    "sql": "WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '177%') OR (d.icd IN (8, 9) AND d.code LIKE '185%') OR (d.icd = 9 AND d.code LIKE '2334%') OR (d.icd = 10 AND d.code ILIKE 'C61%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', clean_ocr(o.text)) @@ to_tsquery('norwegian', 'prosta:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;"
+    "sql": "WITH hits AS (SELECT j.person_id FROM diagnoses d JOIN journals j ON j.id = d.journal_id WHERE (d.icd = 7 AND d.code LIKE '177%') OR (d.icd IN (8, 9) AND d.code LIKE '185%') OR (d.icd = 9 AND d.code LIKE '2334%') OR (d.icd = 10 AND d.code ILIKE 'C61%') UNION ALL SELECT o.person_id FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'prosta:* & (kreft | cancer)')) SELECT person_id, count(*) AS n FROM hits GROUP BY person_id ORDER BY n DESC;"
   }
 ]

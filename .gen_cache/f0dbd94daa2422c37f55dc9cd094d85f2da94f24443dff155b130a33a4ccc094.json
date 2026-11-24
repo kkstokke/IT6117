@@ -1,0 +1,1 @@
+{"model": "n2s-sql:latest", "response": "SELECT ocr_documents.id, ocr_documents.text FROM ocr_documents JOIN diagnoses ON ocr_documents.id = diagnoses.document_id WHERE diagnoses.icd IN (706, 696, 696, 40) OR diagnoses.text ilike '%psoriasis%' ORDER BY ocr_documents.id NULLS LAST;", "seconds": 2.215040582988877}

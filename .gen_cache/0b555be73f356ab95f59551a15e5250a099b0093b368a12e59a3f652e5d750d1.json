@@ -1,0 +1,1 @@
+{"model": "n2s-qw25:latest", "response": "SELECT o.person_id, count(*) AS n FROM ocr_documents o WHERE to_tsvector('norwegian', o.text) @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma') GROUP BY o.person_id ORDER BY n DESC;", "seconds": 2.802400917003979}

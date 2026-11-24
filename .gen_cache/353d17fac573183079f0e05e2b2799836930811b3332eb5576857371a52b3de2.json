@@ -1,0 +1,1 @@
+{"model": "n2s-qw25coder:latest", "response": "```sql\nSELECT DISTINCT d.text\nFROM diagnoses d\nJOIN ocr_documents o ON d.document_id = o.document_id\nWHERE o.text_tsv @@ to_tsquery('norwegian', 'insulinsjokk | insulinkoma');\n```", "seconds": 2.6429534170019906}

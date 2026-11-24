@@ -1,0 +1,1 @@
+{"model": "n2s-qw25:latest", "response": "```sql\nSELECT DISTINCT p.id AS person_id\nFROM persons p\nJOIN journals j ON p.id = j.person_id\nJOIN ocr_documents od ON j.id = od.journal_id\nWHERE od.text_tsv @@ to_tsquery('norwegian', 'penicillin & lungebetennelse');\n```", "seconds": 3.074785958000575}

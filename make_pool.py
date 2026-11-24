@@ -5,7 +5,7 @@ make_pool.py -- build and validate the evaluation pool.
     python make_pool.py                                   # build pool.json, static checks
     python make_pool.py --dsn "postgresql://ro@localhost/arkiv"   # + execute every gold query
 
-Merges the human-written question/SQL pairs into one pool, tags each item with a
+Reads the golden question/SQL pairs (examples.json), tags each item with a
 difficulty stratum, the tables its gold query touches, and a duplicate-group id,
 then checks the gold SQL. Writes pool.json and pool_report.csv.
 
@@ -86,7 +86,8 @@ def static_problems(item: dict) -> tuple[list[str], list[str]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", nargs="+", default=["examples.json", "testset.json"])
+    ap.add_argument("--sources", nargs="+", default=["examples.json"],
+                    help="files of golden question/sql pairs")
     ap.add_argument("--out", default="pool.json")
     ap.add_argument("--report", default="pool_report.csv")
     ap.add_argument("--dsn", default="", help="execute every gold query (reads data)")

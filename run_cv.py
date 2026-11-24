@@ -93,6 +93,10 @@ def main() -> None:
             "Either install it (pip install scikit-learn) or pass --retriever evalkit."
         )
 
+    problem = ek.check_ollama(a.models)
+    if problem:
+        sys.exit(problem)
+
     here = ek.PROJECT_DIR
     pool = ek.load_pool(here / a.pool)
     unusable = ("error", "empty", "broken")

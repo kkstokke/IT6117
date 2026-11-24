@@ -133,6 +133,15 @@ check("conventions: project-specific functions are separated from builtins",
       ek.custom_functions("SELECT count(clean_ocr(o.text)), lower(x) FROM ocr_documents o", TBL)
       == {"clean_ocr"})
 
+check("functions: EXISTS (subquery) is a keyword, not a function",
+      ek.sql_functions(ek.canonical_sql(
+          "SELECT p.id FROM persons p WHERE EXISTS (SELECT 1 FROM journals j WHERE j.person_id = p.id)",
+          TBL)) == set())
+check("functions: WITH x AS (subquery) and IN (list) are not functions",
+      ek.sql_functions(ek.canonical_sql(
+          "WITH hits AS (SELECT id FROM persons WHERE id IN (1, 2)) SELECT count(*) FROM hits", TBL))
+      == {"count"})
+
 check("functions: text-search configuration shows up as a literal, function as a function",
       ek.sql_functions(ek.canonical_sql(
           "SELECT to_tsvector('norwegian_medical', clean_ocr(o.text))", TBL))
@@ -253,6 +262,84 @@ try:
 except Exception:
     FAIL += 1
     print("FAIL  nl2sql-dependent tests raised:")
+    traceback.print_exc()
+
+
+# --- Ollama request and response cache (HTTP call stubbed) -----------------
+try:
+    import tempfile
+    from pathlib import Path as _Path
+
+    import requests as _requests
+
+    calls = []
+
+    class _Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": "SELECT 1;"}
+
+    def _fake_post(url, json=None, timeout=None):
+        calls.append((url, json))
+        return _Resp()
+
+    _real_post = _requests.post
+    _requests.post = _fake_post
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            text, secs, cached = ek.generate("PROMPT", "some-model", _Path(tmp), keep_alive="0s")
+            url, payload = calls[0]
+            check("ollama: posts to /api/generate", url.endswith("/api/generate"), url)
+            check("ollama: payload carries model, prompt and stream=False",
+                  payload["model"] == "some-model" and payload["prompt"] == "PROMPT"
+                  and payload["stream"] is False)
+            check("ollama: temperature 0 and a fixed seed are requested",
+                  payload["options"]["temperature"] == 0.0 and "seed" in payload["options"])
+            check("ollama: keep_alive is forwarded", payload.get("keep_alive") == "0s")
+            check("ollama: response text is returned, not from cache",
+                  text == "SELECT 1;" and cached is False)
+            text2, _, cached2 = ek.generate("PROMPT", "some-model", _Path(tmp))
+            check("cache: an identical request is served from disk",
+                  text2 == "SELECT 1;" and cached2 is True and len(calls) == 1)
+            ek.generate("OTHER PROMPT", "some-model", _Path(tmp))
+            check("cache: a different prompt is a new request", len(calls) == 2)
+            ek.generate("PROMPT", "some-model", None)
+            check("cache: cache_dir=None always calls the model", len(calls) == 3)
+        class _Tags:
+            def __init__(self, names):
+                self.names = names
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"models": [{"name": n} for n in self.names]}
+
+        _real_get = _requests.get
+        try:
+            _requests.get = lambda url, timeout=None: _Tags(["nl2sql:latest", "qwen2.5-coder:7b"])
+            check("preflight: mock models need no server", ek.check_ollama(["mock:demo"]) == "")
+            check("preflight: an exact tag is accepted", ek.check_ollama(["qwen2.5-coder:7b"]) == "")
+            check("preflight: a bare name matches its :latest tag", ek.check_ollama(["nl2sql"]) == "")
+            msg = ek.check_ollama(["nl2sql-qwen"])
+            check("preflight: an unknown model is refused and the available tags are listed",
+                  "nl2sql-qwen" in msg and "nl2sql:latest" in msg, msg)
+
+            def _down(url, timeout=None):
+                raise ConnectionError("refused")
+
+            _requests.get = _down
+            check("preflight: an unreachable server is reported",
+                  "not reachable" in ek.check_ollama(["nl2sql"]))
+        finally:
+            _requests.get = _real_get
+    finally:
+        _requests.post = _real_post
+except Exception:
+    FAIL += 1
+    print("FAIL  Ollama/cache tests raised:")
     traceback.print_exc()
 
 
