@@ -84,7 +84,7 @@ st.title("Natural language to SQL")
 st.caption("Generates read-only PostgreSQL from the schema and verified examples. "
            "The database is never contacted.")
 
-question = st.text_area("Question", placeholder="How many patients were admitted in 2023?", height=90)
+question = st.text_area("Question", placeholder="Hvor mange pasientjournaler finnes i registerer?", height=90)
 
 if st.button("Generate SQL", type="primary", disabled=not (question.strip() and models)):
     prompt = build_prompt(question, k)
